@@ -12,6 +12,8 @@ node --version
 
 The server uses no API newer than Node.js v18.0.0, so every later release runs it unchanged.
 
+The verification commands below use `curl`, which ships with macOS and most Linux distributions; check for it with `curl --version`.
+
 ## Installation
 
 Nothing to install. There are no dependencies, so there is no `npm install` step, no package to download and no lockfile to fetch. There is no build or transpile step either: `server.js` is the file that runs. The program requires only the built-in `http` module that ships with Node.js.
@@ -119,6 +121,12 @@ curl -s http://localhost:3000/hello | wc -c
 
 A method that is not `GET` on `/hello` is answered `404`, not `405`: a route matches the method and the path together, and any request that does not match both falls through to the catch-all.
 
+The terminal that is running the server prints one line for each request it receives, and the Request log section below describes the three fields that line carries:
+
+```text
+2025-01-01T12:00:00.000Z GET /hello
+```
+
 ### Behaviour reference
 
 | Request | Status | Body |
@@ -160,7 +168,7 @@ Logging happens before routing, so a request answered with `404` is logged exact
 
 ## Stopping the server
 
-Press `CTRL+C` in the terminal that is running the server. From another terminal, send the process the same `SIGINT` signal with `kill -INT` and its process id.
+Press `CTRL+C` in the terminal that is running the server. From another terminal, send the process the same `SIGINT` signal with `kill -INT` and its process id, which `pgrep -f 'node server.js'` prints.
 
 The server prints:
 
@@ -169,7 +177,9 @@ Received SIGINT: shutting down server on port 3000
 Server closed. Exiting with status 0.
 ```
 
-and exits with status `0`. It stops accepting new connections and lets responses already in flight finish. A second `CTRL+C` during the shutdown is ignored, so it cannot interrupt the drain.
+and the server process exits with status `0` when it was started with `node server.js`. It stops accepting new connections and lets responses already in flight finish. A second `CTRL+C` during the shutdown is ignored, so it cannot interrupt the drain.
+
+When you started the server with `npm start`, `CTRL+C` delivers the `SIGINT` to npm and to the server it runs, which is a process in the same terminal group: the server shuts down exactly as above, prints `Server closed. Exiting with status 0.` and exits with status `0`, while npm itself terminates on that same signal, so the status your shell reports is npm's rather than the server's, a signal-derived status such as `130`.
 
 ## Choosing a port
 
@@ -217,6 +227,12 @@ Starting a second server on a port that is already in use reports the conflict a
 
 ```text
 Cannot start server: port 3000 is already in use. Stop the process using that port, or start the server with a different PORT (for example, PORT=3001).
+```
+
+Any other failure to bind the port reports the error's code, or the error's message when it has no code, and exits with status `1`:
+
+```text
+Cannot start server on port 3000: EACCES.
 ```
 
 ## Reachability
