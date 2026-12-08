@@ -17,7 +17,7 @@ function resolvePort(rawValue) {
 
   const port = Number(rawValue);
   if (!/^\d+$/.test(rawValue) || port < MIN_PORT || port > MAX_PORT) {
-    throw new Error(`Invalid PORT value "${rawValue}": PORT must be an integer between 1024 and 65535. Set PORT to a number in that range (for example, PORT=3000) and restart.`);
+    throw new Error(`Invalid PORT value "${rawValue}": PORT must be an integer between ${MIN_PORT} and ${MAX_PORT}. Set PORT to a number in that range (for example, PORT=3000) and restart.`);
   }
 
   return port;
@@ -70,6 +70,11 @@ function startServer(port) {
     process.exit(1);
   });
 
+  server.on('connect', (req, socket) => {
+    logRequest(req);
+    socket.destroy();
+  });
+
   server.listen(port, () => {
     console.log(`Server listening on port ${port}`);
   });
@@ -101,7 +106,7 @@ function registerShutdownHandler(server, port) {
 }
 
 function main() {
-  let port = DEFAULT_PORT;
+  let port;
   try {
     port = resolvePort(process.env.PORT);
   } catch (err) {
